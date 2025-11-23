@@ -1,0 +1,4 @@
+This is the Top American Colleges of 2022, a dataset detailing various statistics on universities across the United States for 2022, including rank, population, founding year, and public status. There are 498 entries with 23 variables, though multiple variables detail non-important information like description of the university and longitude/latitude and thus will likely not be used. 49 entries in the data also are missing important values, mostly year founded. These values will be removed to perform statistical analysis on the data set.
+
+
+Link: https://www.kaggle.com/datasets/kabhishm/top-american-colleges-2022

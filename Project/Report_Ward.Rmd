@@ -1,0 +1,365 @@
+---
+title: 'Ranking the Rankings: What Makes a University Rise or Fall'
+author: "Tyler Ward"
+date: "2025-10-20"
+output: html_notebook
+---
+
+# Libraries 
+```{r}
+library(tidyverse)
+library(tidyr)
+library(ggplot2)
+```
+
+# Introduction
+
+  The United States is a country in which education is highly prioritized, thus, a vast network of learning institutions have been established to educate the populace. These universities range widely in many categories, such as cost, teaching effectiveness, and age. Statistics have been collected into a ranking system which ranks all the universities across the country. This project seeks to establish a correlation between these various attributes and the rank, or status, of the university. This will show what helps determine how effective a university is at preparing students for the real world, giving insight to students who need to decide what type of college would offer them the best education possible. The main goal of this project is to figure out what helps give the “best” universities their prestige and elevate them to that level. The data used is the Top American Colleges of 2022, a data set detailing various statistics on universities across the United States for 2022, including rank, population, founding year, and public status. 
+  
+  This project will use a variety of graphs and visual models to display the variables of the data. One of the most important graphs used is the scatter plot. The scatter plot is a graph showing two variable's values, represented by the x and y axis of the graph. The data on a scatter plot is made up of points showing each data point's value for the two variables, determining its place on the x and y axis. Another type of graph commonly used in this project is the bar chart. One of the simpler types of graphs, it shows the values of different data points of a variable. For each data point, a bar will align itself with a value on the y axis, showing the value of the data point. Another type of graph commonly used is the histogram. The histogram is similar to the bar chart, but the bars on the graph are connected and often represent ranges of data.
+
+  The main method used is correlation analysis to determine if the university's statistics correspond with its rank. Correlation analysis is a mathematical process that assesses the relationship between two variables, testing their strength and direction. The strength refers to how consistently linear the pattern of data is and the direction refers to whether the slope of the resulting line is positive or negative. Correlation is measured between 1 and -1, with a correlation closer to those signifies a stronger correlation, positive or negative. A correlation of 0 implies that there is no correlation present. The correlation result explains whether the two variables in question will both simultaneously increase or decrease with each other across the data set. This is reversed for negative correlation, where one variable increasing will decrease the other. For example, height and weight are typically positively correlated, where the taller person usually has more mass and they will weigh more. An example of negative correlation would be body fat and exercise, where the more an individual exercises the more body fat they will burn. This technique will be paired with the scatter plot to show a trend between variables. If the points on the scatter plot have a visible pattern, like a linear upward path, then the two variables show a correlation.
+
+
+
+
+# Purpose
+
+  The purpose of this project is to explore the relationships between the different statistics of various universities. The ranking of universities across the nation sways the opinion of millions of potential students, and this project intends to find what makes up these rankings. Finding correlation within attributes like population and grant aid along with their relationship to the rank of their university will provide insight into what makes a well-rounded and regarded university. This project seeks to find what makes the best university and advise future students on what will give them the best education and experience possible.
+
+# Data
+
+## Dictionary
+
+Rank - The national ranking of the universities. This variable is categorical.
+
+Location - This includes the state in which the school resides within the United States, describing the physical location of the school. This also includes the region, which describes the cardinal direction of the university, along with campus setting, which describes the general description of the type of area in which the university resides. This includes  urban, representing the universities located in true cities; suburban, representing the universities located in towns and outside cities; and rural, describing universities located in the countryside in less populated areas. These variables are categorical. 
+
+Median Base Salary - The median base pay for employees working at the university. This variable is numerical.
+
+Year Founded - The year the university was established. This variable is numeric. 
+
+College Type - Whether the university is a public or private not-for-profit university. This variable is categorical.
+
+Total Grant Aid - The amount of US dollars that is donated to the university every year by various sources, including the government and private beneficiaries. This variable is numerical.
+
+
+## Dimensions and Cleanliness
+
+```{r}
+College <- read.csv("top_colleges_2022.csv")
+True_Original <- read.csv("top_colleges_2022.csv")
+College <- College %>%
+  select(-description, -longitude, -latitude, -website, -phoneNumber, -city, -country, -state.1, -stateCode, -studentPopulation, -carnegieClassification, -collegeType)
+ColFull <- na.omit(College)
+Bad <- College[!complete.cases(College),]
+dim(True_Original)
+dim(College)
+dim(ColFull)
+```
+
+  The dimensions of my data post cleaning are 449 rows by 15 columns. With the original being 498 rows by 25 columns, I cut down 10 unneeded variables like description of the university and the phone number, shrinking it down to 498 rows by 15 columns. After that I removed the rows with NA values to allow math to be performed on the data set, finally resulting in the current 449 rows by 15 columns. 
+
+
+  While only 49 observations were flagged as being invalid, the data set does have other interesting quirks. There are 9 observations that have no listed region, but were not flagged as being NA values. This was the only variable used that had this issue.
+
+```{r}
+Blank_Region <- filter(College, region == "")
+Blank_Region %>% select(rank, organizationName, region)
+```
+```{r}
+ColFull %>% 
+  filter(state == "FL") %>%
+  select(rank, organizationName, region, state)
+```
+
+  This is an incredibly odd detail, especially considering the fact that across all entries of the same state the region is the same. With no apparent correlation between these blank region values, this was likely a mistake with the input of the data. The region can be approximated into being the same for the other state's values, like the University of Florida's region being south like the other Florida universities above. 
+
+  Some of the variables were not particularly clear. The "median base salary" could be referring to either the salary of the employees working there or the salary of graduates from the university. The rank itself should also be elaborated on to determine what is influencing the ranking of these universities. The source page of the data is not helpful, simply stating "Most of the columns in the table are self explanatory". This leads to some assumptions on what the data is telling me, which might cause possible complications down the line during conclusions on the data. There are also some statistics that would be extremely helpful in this analysis, like the average cost of the tuition. This would be helpful in determining if it is true that more costly tuition does in fact equal a better education.
+
+  It is important to also elaborate on the NA values for this data set. Nearly every single one was missing the year founded data, with only two flagged as NA including it. This was by far the most commonly missing data field, with only 7 observations missing the median base salary, and 3 observations missing the total grant aid, students financial aid, and the students grant percentage. These 3 observations likely do not disclose their financial information to the public and the information difficult to retrieve. There does not appear to be a correlation in the included variables other than a possibly higher student financial aid percentage.
+
+
+# Summary Statistics
+
+```{r}
+summary(ColFull)
+```
+
+  From the summary statistics of each variable we can begin analyzing the distributions of each numerical variable. None of the variables have out-of-place class types, like a numerical variable being character class. In the median base salary, the median and mean being close to each other, combined with the first and third quartile being close to the center, this data is likely normally distributed. The similar mean and median means there is no large pull at either end of the data and the quartiles being close to the center means this data is not uniformly distributed, likely a normal distribution concentrated at the center of the graph. A similar result can be found in student-faculty ratio and year founded where the median and mean are nearly the same and the quartiles are only about 3 away from the center. The total student population, undergrad population, and total grant aid tell a different story, shown by the extreme difference between the third quartile and the max. The data of these variables likely have a few points at the far end of the range shifting the range and mean forward. This is supported by the mean being noticeably higher than the median in all three variables. The reverse is true for percent of student's financial aid and student's grants, where the minimum values being so far from the rest of the data that the mean is shifted noticeably downward from the median. Using graphical representations of these variables we can confirm these suspicions.
+
+# Exploratory Data Analysis
+
+## Distributions of Data
+
+
+```{r}
+ggplot(ColFull, aes(x = medianBaseSalary)) +
+  geom_histogram(bins = 50, fill = "darkgreen", color = "black") +
+  labs(
+    title = "Median Base Salary Distribution",
+    x = "Median Base Salary in USD",
+    y = "Frequency"
+  )
+```
+
+
+
+  The Median Base Salary appears to be normally distributed with a right tail. The peak is around $112,000 with a small peak around $137,000. The higher values around the $112,000 mark may indicate more schools included that focus on STEM related fields or other fields of study that most likely have both higher paid professors and higher paid graduates. This will be investigated further when comparing with the ranks of these universities. 
+
+```{r}
+ggplot(ColFull, aes(x = totalStudentPop)) +
+  geom_histogram(bins = 50, fill = "purple", color = "pink") +
+  labs(
+    title = "Student Population Distribution",
+    x = "Total Student Population",
+    y = "Frequency"
+  )
+```
+
+```{r}
+print(count(filter(ColFull, totalStudentPop < 3000)))
+```
+
+  Student population however, has a much more interesting data distribution. An extreme peak is found around 2-3,000 students, with 109 out of 449 schools in this data set having a student population of less than 3,000. This means that the student population data is extremely right skewed, with a long tail going out to 80,000 students from the peak at 3,000. This is further supported from the mean and median being 16,000 and 10,000, respectively, despite the maximum student population at 82,880. This data set sampled significantly more smaller schools than larger schools, likely due to the large amount of smaller private institutions that were included in the data set.
+
+
+
+```{r}
+schools_per_state <- ColFull %>%
+  group_by(state) %>%
+  summarise(Count = n())
+
+ggplot(schools_per_state, aes(x = state, y = Count, fill = state)) +
+  geom_bar(stat = "identity", width = 0.6) +   # narrower bars = more space
+  labs(title = "Number of Universities per State",
+       x = "State",
+       y = "Number of Schools") +
+  theme_minimal() +
+  theme(
+    legend.position = "none",
+    axis.text.x = element_text(angle = 70,    
+                               hjust = 1, 
+                               size = 8)
+  ) +
+  scale_x_discrete(expand = c(0.003, 0))
+```
+
+```{r}
+print(count(filter(ColFull, state == "AR")))
+```
+
+  From this distribution it is evident that New York and California had by far the most representation in this data set, with Pennsylvania, Texas, and Massachusetts also being represented well. This likely points to an incomplete data set. These most common states are known for having highly acclaimed universities, meaning they might be focused on first if collecting data for a limited amount of time or space. While a state like Arkansas is not known for its higher educational institutions, it does have more than 2 universities. This is explained by the data set likely being only the top 498 ranked universities. This data can be examined to see what general regions have the best universities.
+
+```{r}
+ggplot(ColFull, aes(x = yearFounded)) +
+  geom_histogram(bins = 50, fill = "tan", color = "brown") +
+  labs(
+    title = "Founding Year Distribution",
+    x = "Year Founded",
+    y = "Frequency"
+  )
+```
+
+  The founding year, similar to the median base salary, is a bimodal approximately normal distribution with the modes around the 1960s and late 1800s. We can see distinct outliers from before 1700, likely Ivy League Universities built during colonial times, as well as an outlier from post 2000. The first, and higher, peak around the late 1800s likely comes from the numerous land grants given to new universties during this time period, like the first and second Morrill Act. (Thelin, J., Edwards, J., & Moyen, E.) The second peak, around the later-mid 1960s likely came as a result of the new deal programs expanding financial government support for higher education. (History Rise)
+
+### Finances and aid
+
+```{r}
+ggplot(ColFull, aes(x = percentOfStudentsFinAid)) +
+  geom_histogram(bins = 30, fill = "pink", color = "purple") +
+  labs(
+    title = "Percent of Students on Financial Aid Distribution",
+    x = "Percentage of Students with Financial Aid",
+    y = "Frequency"
+  )
+```
+
+  This distribution shows a significant left-tail with a peak around 100. With more than 25 percent of the observations, 129 of the 449, having a student financial aid percentage greater than 97%, this data set is heavily influenced by schools having a large population receiving financial aid, something to analyze when correlating the data. 
+
+```{r}
+ggplot(ColFull, aes(x = percentOfStudentsGrant)) +
+  geom_histogram(bins = 30, fill = "pink", color = "purple") +
+  labs(
+    title = "Percent of Students on Grant Aid Distribution",
+    x = "Percentage of Students with Grant Aid",
+    y = "Frequency"
+  )
+```
+
+This shows an extremely similar distribution to the percentage of students with financial aid. This supports the idea that these two variables are linked: with more financial aid comes more grant aid from outside sources.
+
+```{r}
+ggplot(ColFull, aes(x = totalGrantAid)) +
+  geom_histogram(bins = 30, fill = "lightgreen", color = "black") +
+  labs(
+    title = "Total Grant Aid Distribution",
+    x = "Total Grant Aid",
+    y = "Frequency"
+  )
+```
+
+  This distribution shows each university's total grant aid, being unimodal with a long right tail due to an outlier at $157,000. The concentration on the left side of the graph shows that most universities receive comparatively little funding from outside sources, while a few more famous and wealthy universities have a significantly higher total grant aid. It is likely that a higher rank corresponds with a higher total grant aid, shown by the majority of universities having a lower total grant aid. These universities that make up this majority are likely the universities that are lower ranked, or ranked below 250. 
+
+## Correlations Between Variables
+
+### Student Financial Aid vs Rank
+
+```{r}
+lsrlAid2 <- lm(percentOfStudentsFinAid ~ rank, data = ColFull)
+plot(ColFull$rank, ColFull$percentOfStudentsFinAid, main="Student Financial Aid vs Rank of Colleges", xlab = "National Rank", ylab = "Student Financial Aid in USD" )
+abline(lsrlAid2, col="purple", lwd = 4)
+```
+
+```{r}
+paste("The correlation of Rank and Percent of Students on Financial Aid:",
+      cor(ColFull$percentOfStudentsFinAid,ColFull$rank, method = "pearson"))
+```
+```{r}
+summary(lsrlAid2)
+```
+  Here we can see that there is a definitive positive correlation between the  rank and student financial aid, proven by the 0.6584 correlation being heavily positive. This means that the lower ranked school's students, since numerically they are a higher number, receive more financial aid. This makes sense considering the high prestige of these universities leads to wealthier families being the ones to often apply for them. The higher ranked colleges still have exceptional students who achieve their high standards and still require aid, shown by the initial 69.477259 y intercept of the best-fit-line, meaning that the school marked zero (or the best school possible from the model) will have just under a 69.5% student population on financial aid. Despite this, they have a comparatively less percentage than the lower ranked schools. This is shown in the best-fit-line's slope of 0.068880, meaning that for every individual increase in rank, the percent of students on financial aid will increase by 0.0688%. These two results together make the equation Y = 0.0688x + 69.477259, where y is the predicted student financial aid and x is the rank of the school. 
+  A p value below 0.05 means that the initial null hypothesis that the two variables are not related is likely incorrect. The extremely low p value of 0.00 means that there is a definitive, statistically significant correlation between the two variables.
+
+### Location and Age vs Rank
+
+```{r}
+State_Means <- College %>%
+  group_by(state) %>%
+  summarise(Mean_Rank = mean(rank))%>%
+  arrange((Mean_Rank))
+head(State_Means, 15)
+```
+
+Top 10 = 
+
+DE - Northeast
+
+ME - Northeast
+
+CA - West
+
+DC - Northeast
+
+CT - Northeast
+
+MA - Northeast
+
+OK - South
+
+UT - West
+
+SC - South
+
+NC - South
+
+  Looking at the average rank of the universities for each state, 5 of the top 6 are all within the northeast region. Another two in the top 10 are on the southern eastern coast. This shows that most of the best states for universities are on the east coast. This correlation could be related to the east coast being the oldest region of our nation, letting those states, and by extension their universities, have more time to develop and perfect a reputation of excellence. 
+
+```{r}
+lsrlAge <- lm(yearFounded ~ rank, data = ColFull)
+plot(ColFull$rank, ColFull$yearFounded, main="Year Established vs Rank of Colleges", xlab = "National Rank", ylab = "Year Founded" )
+abline(lsrlAge, col="purple", lwd = 4)
+```
+```{r}
+paste("The correlation of Rank and the Founding Year:",
+      cor(ColFull$yearFounded,ColFull$rank, method = "pearson"))
+
+```
+```{r}
+summary(lsrlAge)
+```
+
+  Here we can see that there is a weaker positive correlation between the  rank and year founded, shown by the 0.2766881 correlation between the variables. This means that the lower ranked schools were likely founded later in time. This intuitively makes sense due to various highly prestigious schools, like those in the Ivy League, were founded hundreds of years ago in colonial times. This result is also reasonable since if a school has lasted longer than others, it has to be exceptional to survive the test of time. The model predicts that the 0th ranked school, or the best possible school in this model, would have been founded in 1857, with each additional rank pushing the founding year forward 0.09944 years. Together these results make the equation Y = 0.09944x + 1857, where y is the predicted founding year of the university and x is the rank of the university. This helps explain the low correlation found between these variables, as some of the higher ranked schools were founded far before the mid 1800s, lowering the accuracy of the model. Despite this, the p value still proves that the two variables do have some level of noteworthy correlation. While not as low as financial aid vs rank's p value, this p value of 2.471e-09 is well under the normal 0.05 alpha level, signifying the statistically significant results that these two variables  are related. 
+
+### Rank vs Population
+
+```{r}
+lsrlPop <- lm(totalStudentPop ~ rank, data = College)
+plot(College$rank, College$totalStudentPop, main="Population vs rank", xlab = "National Rank", ylab = "Total Population of Students" )
+abline(lsrlPop, col="purple", lwd = 4)
+```
+```{r}
+paste("The correlation of Rank and Total Student Population:",
+      cor(ColFull$totalStudentPop,ColFull$rank, method = "pearson"))
+```
+```{r}
+summary(lsrlPop)
+```
+
+  We can see that there is a slight negative correlation between rank and population, shown by the correlation result of -0.3452164. This means that as a school is worse rated it has a smaller population.The correlation model estimates that the 0th ranked school would have a student population of 26184.209 students, with a decrease of 40.524 students per increase in rank. This seems odd considering the attitude among universities that a smaller population leads to a more motivated set of students and thus a better school. While the correlation value does seem relatively low, the extremely small p value shows that these two variables have a definite relation between them. The p value of 0.00 means that this data set, if we are assuming the rank and student population are not related, is near impossible to attain randomly. This means that these two variables have a definitive bond between each other.
+
+
+```{r}
+lsrlRatio <- lm(studentFacultyRatio ~ rank, data = College)
+plot(College$rank, College$studentFacultyRatio, main="Student-Faculty Ratio vs rank", xlab = "National Rank", ylab = "Student-Faculty Ratio" )
+abline(lsrlRatio, col="purple", lwd = 4)
+```
+```{r}
+paste("The correlation of Rank and Student-Faculty Ratio:",
+      cor(ColFull$studentFacultyRatio,ColFull$rank, method = "pearson"))
+```
+```{r}
+summary(lsrlRatio)
+```
+  Through this model we can find that there is a lack of correlation between student-faculty ratio and rank. The correlation between these variables is 0.12 signifying such a weak positive correlation that it can nearly be approximated to 0. This is further reflected in the greatest p value so far: 0.0221. While still being statistically significant at the 0.05 level, this result shows that the student-faculty ratio has the closest to no correlation to the rank of any variable. This means that, while the better ranked universities do tend to have a smaller student-faculty ratio, it is such a vague trend that it likely does not impact a university's standing. The line approximating this data states that the best possible ranked school would have a student-faculty ratio of 13.19567, with an increase of 0.003707 per rank of the university. This results in the equation Y = 0.003707x + 13.19567, where y is the predicted student-faculty ratio and x is the rank of the school.
+
+### Rank vs Grant Aid and Median Base Salary
+
+```{r}
+lsrl <- lm(medianBaseSalary ~ rank, data = College)
+plot(College$rank, College$medianBaseSalary, main="Salary vs Rank of Colleges", xlab = "National Rank", ylab = "Median Base Salary in USD" )
+abline(lsrl, col="purple", lwd = 4)
+```
+```{r}
+paste("The correlation of Rank and Median Base Salary:",
+      cor(ColFull$medianBaseSalary,ColFull$rank, method = "pearson"))
+```
+```{r}
+summary(lsrl)
+```
+
+  Here we can see a rather strong negative correlation between median base salary and rank of -0.64998. This makes intuitive sense as with a more prestigious school, the better faculty the university will attract. The better faculty will need better pay, thus increasing the median pay of the faculty. The model predicts that the best possible school under this data, or the 0th ranked school, will have a median base salary of $135,483.145, with a decrease of $76.928 per decrease (or increase numerically) in rank. This results in the equation of Y = -76.928 + 135483.145, where Y is the predicted median base salary and x is the rank of the university. The strong negative correlation is supported by the p value. With an assumed null hypothesis that these variables do not correlate, a p value of less than 0.05 would prove this null hypothesis wrong due to the impossibility of getting such a rare data set. The p value for this data set is approximately 0.00, meaning the null hypothesis is far beyond the point of reasonably believing. This proves that the two variables are definitively correlated. 
+
+```{r}
+lsrlDonation <- lm(totalGrantAid ~ rank, data = College)
+plot(College$rank, College$totalGrantAid, main="Endowment vs rank", xlab = "National Rank", ylab = "Total Grant Aid")
+abline(lsrlDonation, col="purple", lwd = 4)
+```
+
+```{r}
+paste("The correlation of Rank and Total Grant Aid:",
+      cor(ColFull$totalGrantAid,ColFull$rank, method = "pearson"))
+```
+```{r}
+summary(lsrlDonation)
+```
+  Finally, we see from this model a medium strength negative correlation between rank and total grant aid of -0.43786. This seems reasonable since more prestigious and therefore well known universities will likely be donated or allocated more funds than universities only known to their town. The model predicts that the best possible university through this data set, the fabled 0th ranked university, would have a total grant aid of $40,311,561, with a decrease of $61,934 as the university ranks down. This results in the equation Y = -61934 + 40311561, where y is the predicted total grant aid and x is the rank of the institution. The p value further comments on this correlation, showing a strong, definite bond between the variables. The p value of approximately 0.00 shows that it would be near impossible to collect a sample of schools this correlated with the total grant aid if they were not correlated. 
+
+# Results
+
+  To properly analyze this data set a variety of visual graphing techniques were implemented. To examine the distributions of the various numerical variables in the data set histograms were primarily used. Histograms are beneficial due to their easily readable nature. Patterns in the data's values can be easily seen when graphed out in bins over a hill, like if the data is symmetrical, is skewed, or any other notable feature to keep in mind when further analyzing. To investigate the distributions of categorical variables, bar plots were used. Similar to histograms, bar plots have an individual bar for each value and aligns with its frequency in the y axis. For example, each state has its own bar which shows how many times that state had a university listed in the data set. For proper examination of the variable's relationships correlation analysis was used. Correlation analysis used a scatter plot to graph each of the values between two variables, aligning them with the x and y axes. Each of these values were put through a correlation test using the pearson coefficient, with the resulting linear equation being graphed on top of the scatter plot. This would allow for easy viewing of the relationship even when not immediately obvious by the points.
+
+  The state averages of the ranks showed that the east coast are more likely to have higher ranked universities, with the majority of the 10 best states being along the east coast. This is also the oldest region of our country, relating it to the older founding dates among the higher ranked universities on average. The population showed that smaller populated schools might rank worse on average, but this statistic could be heavily influenced by smaller online institutions that are less well known and prestigious. This makes population a difficult factor to judge a university on due to both higher end and lower end universities having smaller populations, like how Swarthmore College, ranked the 38th best university, and Ohio Wesleyan University, ranked the 473rd best university, have nearly the same total student population at 1689 and 1695 respectively. 
+  
+  Both the median salaries and the grant aid also paint an interesting picture. The base median salary shows that higher ranked universities tend to pay their faculty more as a starting salary, and the total grant aid shows that higher ranked universities receive more money from donations and grants. These are related, as with more grants the university will have more at their disposal to attract better professors. This gives a massive advantage in the rankings, as with better faculty the education experience will be considerably better, and the ranking will be pushed higher. This is a snowball effect, where the higher ranked a university will be the more money they get which will allow them to invest in things to push their rank higher. This means this is currently the biggest indicator of which potential university you will want to look into.
+
+# Conclusion
+
+  The results of this project point to a few distinct conclusions. A higher rated university is one that has a greater population, one that both pays their employees more and is donated to more, has a bigger financial-aid-using population base, and was established earlier in time. These variables converge into the final conclusion: a university will be ranked higher when it has more money to spend. 
+
+  A university having more resources at their disposal, especially monetary resources, allows them to expand their facilities and allow for more students to attend. This idea alone will snowball, as with more students at the university comes more recognition by the masses, leading to donations and more acclaimed professors coming to teach at the university. All of these factors converge, increasing the university's standing in both ranking and prestige. With better ranking and prestige comes more students and more endowment, and the cycle keeps repeating. This is why the top universities in ranking are the Ivy League schools, old wealthy nationally famous universities. Age of the university also plays into this cycle. If a university is older, likely more people are able to recognize it due to so many generations being alumni of the university. This leads into the cycle of more students becomes more money becomes more fame becomes more students. This shows that the two biggest factors of a good institution of higher learning is greater age and higher population, or monetary assets. 
+  
+  The biggest limitations for this study is the lack of broad data for these universities. Only having the top 498 ranked universities limits this study's scope, being unable to apply the findings to a fully national scale. The data itself also lacks important statistics that could affect the outcome of the report, like graduation rate and acceptance rate. These variables would be helpful to analyze to determine whether better ranked schools are more selective and if they have a better graduation rate from this high selection. The next step for this analysis would be to collect the financial statistics of these universities, like average cost of tuition and total education cost, the salary of the university president, and where these endowments are coming from. This will help establish the conclusion of this report, as these variables would be correlated with rank to find how related spending power of the university is with its rank. It would also be valuable to find how universities are spending their money to investigate if there is a pattern between higher ranked universities and if they invest more into certain sectors of their institution.
+
+# Citations
+
+## Data
+
+kabhishm. (2022). Top American Colleges 2022. Kaggle.com. [https://www.kaggle.com/datasets/kabhishm/top-american-colleges-2022]
+
+## Informational Documents
+
+‌History Rise (2023, September 16). What Was The Great Society? Comprehensive Analysis Of LBJ’s Transformative Government Reforms, Implementation Challenges, And Lasting Impact On American Life. History Rise. [https://historyrise.com/what-was-the-great-society-lbjs-government-reforms/#the-higher-education-act]
+
+
+Thelin, J., Edwards, J., & Moyen, E. (2019). Higher Education in the United States - HISTORICAL DEVELOPMENT, SYSTEM. Stateuniversity.com. https://education.stateuniversity.com/pages/2044/Higher-Education-in-United-States.html
